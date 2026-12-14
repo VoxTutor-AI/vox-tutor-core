@@ -24,6 +24,7 @@
 
     <script>
         let recognition;
+        let audioPlayer = new Audio(); // ساخت پخش‌کننده صدا
 
         function selectGroup(btn, name) {
             document.querySelectorAll('.group-btn').forEach(b => b.style.background = '#333');
@@ -57,24 +58,23 @@
         }
 
         function startListening() {
+            // این خط جادوییه! به مرورگر میگه ما داریم یه فایل خاموش رو پخش میکنیم تا قفل صدا باز بشه
+            audioPlayer.src = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+            audioPlayer.play().catch(e => console.log("قفل صدا باز شد"));
+
             recognition.start();
         }
 
-        // تابع جدید برای پخش صدا از سرویس رایگان StreamElements
         function playAudioFromInternet(text) {
             let url = "https://api.streamelements.com/kappa/v2/speech?voice=fa-IR-Wavenet-A&text=" + encodeURIComponent(text);
-            let audio = new Audio(url);
+            audioPlayer.src = url;
             
-            audio.onended = () => { 
+            audioPlayer.onended = () => { 
                 document.getElementById('status').innerText = "آماده..."; 
             };
             
-            audio.onerror = () => {
-                document.getElementById('status').innerText = "خطا در پخش صدا. (اگر فیلترشکن روشنه، خاموشش کن یا برعکس)";
-            };
-
-            audio.play().catch(e => {
-                document.getElementById('status').innerText = "خطا در پخش صدا (مشکل امنیتی مرورگر)";
+            audioPlayer.play().catch(e => {
+                document.getElementById('status').innerText = "خطا! لطفاً فیلترشکن خود را روشن یا خاموش کنید.";
             });
         }
     </script>
