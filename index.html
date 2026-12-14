@@ -2,113 +2,63 @@
 <html lang="fa" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>VoxTutor AI - Free Voice</title>
+    <title>VoxTutor AI</title>
     <style>
         body { background: #121212; color: white; font-family: Tahoma; text-align: center; padding: 20px; }
-        .groups { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
-        .group-btn { background: #333; color: white; padding: 15px; border: none; border-radius: 10px; cursor: pointer; font-size: 16px; }
+        .group-btn { background: #333; color: white; padding: 15px; margin: 5px; border: none; border-radius: 10px; width: 100%; font-size: 16px; }
         .group-btn.active { background: #2980b9; }
-        .call-btn { background: #2ecc71; color: white; border: none; width: 80px; height: 80px; border-radius: 50%; font-size: 30px; cursor: pointer; margin-top: 20px; }
-        .call-btn.recording { background: #e74c3c; animation: pulse 1.5s infinite; }
+        .call-btn { background: #2ecc71; color: white; border: none; width: 80px; height: 80px; border-radius: 50%; font-size: 30px; margin-top: 20px; }
         #status { margin-top: 20px; color: #f1c40f; font-size: 18px; }
-        #output { margin-top: 20px; color: #bdc3c7; font-size: 16px; min-height: 50px; }
-        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+        #output { margin-top: 20px; color: #bdc3c7; font-size: 16px; }
     </style>
 </head>
 <body>
-
-    <h2>VoxTutor AI (نسخه رایگان)</h2>
-    <p>یک گروه را انتخاب کنید:</p>
-
-    <div class="groups">
-        <button class="group-btn" onclick="selectGroup(this, 'گروه عمومی')">گروه عمومی و اجرایی</button>
-        <button class="group-btn" onclick="selectGroup(this, 'گروه آموزشی')">گروه آموزشی و درسی</button>
-        <button class="group-btn" onclick="selectGroup(this, 'گروه زبان انگلیسی')">گروه زبان انگلیسی</button>
-    </div>
-
-    <p>برای صحبت کردن، دکمه را بزنید:</p>
-    <button class="call-btn" id="micBtn" onclick="toggleMic()">🎤</button>
-    
-    <div id="status">آماده برای شروع...</div>
-    <div id="output">اینجا متن حرف‌های تو و هوش مصنوعی نمایش داده می‌شه.</div>
+    <h2>VoxTutor AI</h2>
+    <button class="group-btn" onclick="selectGroup(this, 'عمومی')">گروه عمومی</button>
+    <button class="group-btn" onclick="selectGroup(this, 'آموزشی')">گروه آموزشی</button>
+    <button class="group-btn" onclick="selectGroup(this, 'زبان')">گروه زبان</button>
+    <br>
+    <button class="call-btn" id="micBtn" onclick="startListening()">🎤</button>
+    <div id="status">آماده...</div>
+    <div id="output"></div>
 
     <script>
-        let isListening = false;
         let recognition;
-        let currentGroup = "عمومی";
+        let unlocked = false;
 
-        // انتخاب گروه
-        function selectGroup(btn, groupName) {
-            document.querySelectorAll('.group-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            currentGroup = groupName;
-            document.getElementById('status').innerText = "گروه انتخاب شده: " + groupName;
+        function selectGroup(btn, name) {
+            if(!unlocked) { window.speechSynthesis.speak(new SpeechSynthesisUtterance('')); unlocked = true; }
+            document.querySelectorAll('.group-btn').forEach(b => b.style.background = '#333');
+            btn.style.background = '#2980b9';
+            document.getElementById('status').innerText = "گروه: " + name;
         }
 
-        // سیستم شنیدن صدای تو (رایگان در مرورگر)
-        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
-            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-            recognition = new SpeechRecognition();
-            recognition.continuous = false;
-            recognition.interimResults = false;
-            recognition.lang = 'fa-IR'; // زبان فارسی
-
-            recognition.onstart = function() {
-                isListening = true;
-                document.getElementById('micBtn').classList.add('recording');
-                document.getElementById('status').innerText = "در حال گوش دادن... (صحبت کنید)";
+        if ('webkitSpeechRecognition' in window) {
+            recognition = new webkitSpeechRecognition();
+            recognition.lang = 'fa-IR';
+            
+            recognition.onstart = () => {
+                if(!unlocked) { window.speechSynthesis.speak(new SpeechSynthesisUtterance('')); unlocked = true; }
+                document.getElementById('micBtn').style.background = '#e74c3c';
+                document.getElementById('status').innerText = "گوش می‌دم...";
             };
 
-            recognition.onresult = function(event) {
-                const text = event.results[0][0].transcript;
+            recognition.onresult = (event) => {
+                let text = event.results[0][0].transcript;
                 document.getElementById('output').innerText = "شما گفتید: " + text;
-                isListening = false;
-                document.getElementById('micBtn').classList.remove('recording');
+                document.getElementById('micBtn').style.background = '#2ecc71';
+                document.getElementById('status').innerText = "در حال جواب دادن...";
                 
-                // شبیه‌سازی جواب هوش مصنوعی
                 setTimeout(() => {
-                    let reply = "من الان یک هوش مصنوعی ساده هستم و هنوز مغز اصلی به من وصل نشده. ولی صدای شما را شنیدم که گفتید: " + text + " و در گروه " + currentGroup + " هستیم.";
-                    speak(reply);
-                }, 1000);
+                    let speech = new SpeechSynthesisUtterance("سلام، من صدای شما را شنیدم!");
+                    speech.lang = 'fa-IR';
+                    speech.onend = () => { document.getElementById('status').innerText = "آماده..."; };
+                    window.speechSynthesis.speak(speech);
+                }, 500);
             };
-
-            recognition.onerror = function(event) {
-                document.getElementById('status').innerText = "خطا در میکروفون: " + event.error;
-                isListening = false;
-                document.getElementById('micBtn').classList.remove('recording');
-            };
-        } else {
-            alert("مرورگر شما از میکروفون پشتیبانی نمی‌کند. لطفا از Chrome استفاده کنید.");
         }
 
-        // روشن و خاموش کردن میکروفون
-        function toggleMic() {
-            if (isListening) {
-                recognition.stop();
-            } else {
-                recognition.start();
-            }
-        }
-
-        // سیستم صحبت کردن (رایگان در مرورگر)
-        function speak(text) {
-            if ('speechSynthesis' in window) {
-                const utterance = new SpeechSynthesisUtterance(text);
-                utterance.lang = 'fa-IR'; // زبان فارسی
-                utterance.rate = 1; // سرعت صحبت
-                
-                utterance.onstart = function() {
-                    document.getElementById('status').innerText = "هوش مصنوعی در حال صحبت کردن...";
-                };
-                
-                utterance.onend = function() {
-                    document.getElementById('status').innerText = "آماده برای سوال بعدی...";
-                };
-                
-                window.speechSynthesis.speak(utterance);
-            }
-        }
+        function startListening() { recognition.start(); }
     </script>
 </body>
 </html>
