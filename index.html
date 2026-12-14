@@ -24,20 +24,8 @@
 
     <script>
         let recognition;
-        let unlocked = false;
-
-        // تابع باز کردن قفل صدا
-        function unlockAudio() {
-            if(!unlocked) {
-                let u = new SpeechSynthesisUtterance('');
-                u.volume = 0;
-                window.speechSynthesis.speak(u);
-                unlocked = true;
-            }
-        }
 
         function selectGroup(btn, name) {
-            unlockAudio();
             document.querySelectorAll('.group-btn').forEach(b => b.style.background = '#333');
             btn.style.background = '#2980b9';
             document.getElementById('status').innerText = "گروه: " + name;
@@ -48,7 +36,6 @@
             recognition.lang = 'fa-IR';
             
             recognition.onstart = () => {
-                unlockAudio();
                 document.getElementById('micBtn').style.background = '#e74c3c';
                 document.getElementById('status').innerText = "گوش می‌دم...";
             };
@@ -59,29 +46,35 @@
                 document.getElementById('micBtn').style.background = '#2ecc71';
                 document.getElementById('status').innerText = "در حال جواب دادن...";
                 
-                // استفاده از کد جادویی برای پخش صدا از اینترنت
                 let replyText = "سلام، من صدای شما را شنیدم که گفتید: " + text;
                 playAudioFromInternet(replyText);
+            };
+            
+            recognition.onerror = () => {
+                document.getElementById('micBtn').style.background = '#2ecc71';
+                document.getElementById('status').innerText = "خطا در میکروفون";
             };
         }
 
         function startListening() {
-            unlockAudio();
             recognition.start();
         }
 
-        // تابعی که صدا رو از اینترنت می‌گیره
+        // تابع جدید برای پخش صدا از سرویس رایگان StreamElements
         function playAudioFromInternet(text) {
-            // این لینک، متن رو می‌فرسته به سرور گوگل و صدا رو برمی‌گردونه
-            let url = "https://translate.google.com/translate_tts?ie=UTF-8&q=" + encodeURIComponent(text) + "&tl=fa&client=tw-ob";
+            let url = "https://api.streamelements.com/kappa/v2/speech?voice=fa-IR-Wavenet-A&text=" + encodeURIComponent(text);
             let audio = new Audio(url);
             
             audio.onended = () => { 
                 document.getElementById('status').innerText = "آماده..."; 
             };
             
+            audio.onerror = () => {
+                document.getElementById('status').innerText = "خطا در پخش صدا. (اگر فیلترشکن روشنه، خاموشش کن یا برعکس)";
+            };
+
             audio.play().catch(e => {
-                document.getElementById('status').innerText = "خطا در پخش صدا";
+                document.getElementById('status').innerText = "خطا در پخش صدا (مشکل امنیتی مرورگر)";
             });
         }
     </script>
