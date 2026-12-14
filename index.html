@@ -24,9 +24,19 @@
 
     <script>
         let recognition;
-        let audioPlayer = new Audio(); // ساخت پخش‌کننده صدا
+        let unlocked = false;
+
+        function unlockAudio() {
+            if(!unlocked) {
+                let u = new SpeechSynthesisUtterance('');
+                u.volume = 0;
+                window.speechSynthesis.speak(u);
+                unlocked = true;
+            }
+        }
 
         function selectGroup(btn, name) {
+            unlockAudio();
             document.querySelectorAll('.group-btn').forEach(b => b.style.background = '#333');
             btn.style.background = '#2980b9';
             document.getElementById('status').innerText = "گروه: " + name;
@@ -37,6 +47,7 @@
             recognition.lang = 'fa-IR';
             
             recognition.onstart = () => {
+                unlockAudio();
                 document.getElementById('micBtn').style.background = '#e74c3c';
                 document.getElementById('status').innerText = "گوش می‌دم...";
             };
@@ -48,7 +59,7 @@
                 document.getElementById('status').innerText = "در حال جواب دادن...";
                 
                 let replyText = "سلام، من صدای شما را شنیدم که گفتید: " + text;
-                playAudioFromInternet(replyText);
+                speakLocal(replyText);
             };
             
             recognition.onerror = () => {
@@ -58,24 +69,24 @@
         }
 
         function startListening() {
-            // این خط جادوییه! به مرورگر میگه ما داریم یه فایل خاموش رو پخش میکنیم تا قفل صدا باز بشه
-            audioPlayer.src = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
-            audioPlayer.play().catch(e => console.log("قفل صدا باز شد"));
-
+            unlockAudio();
             recognition.start();
         }
 
-        function playAudioFromInternet(text) {
-            let url = "https://api.streamelements.com/kappa/v2/speech?voice=fa-IR-Wavenet-A&text=" + encodeURIComponent(text);
-            audioPlayer.src = url;
+        function speakLocal(text) {
+            window.speechSynthesis.cancel();
+            let speech = new SpeechSynthesisUtterance(text);
+            speech.lang = 'fa-IR';
             
-            audioPlayer.onended = () => { 
+            speech.onend = () => { 
                 document.getElementById('status').innerText = "آماده..."; 
             };
             
-            audioPlayer.play().catch(e => {
-                document.getElementById('status').innerText = "خطا! لطفاً فیلترشکن خود را روشن یا خاموش کنید.";
-            });
+            speech.onerror = () => {
+                document.getElementById('status').innerText = "گوشی شما هنوز فارسی را نصب نکرده است.";
+            };
+
+            window.speechSynthesis.speak(speech);
         }
     </script>
 </body>
